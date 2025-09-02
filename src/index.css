@@ -1,13 +1,382 @@
-body {
-  margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    direction: rtl;
+  }
+  body {
+    @apply bg-slate-50 text-slate-900 font-vazir;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+  .dark body {
+    @apply bg-slate-900 text-slate-100;
+  }
 }
 
-code {
-  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
-    monospace;
+@layer components {
+  .glass-effect {
+    @apply bg-white/60 dark:bg-white/10 backdrop-blur-md border border-white/20 dark:border-white/10 shadow-lg;
+  }
+  
+  .gradient-bg {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  }
+  
+  .card-hover {
+    @apply transition-all duration-300 hover:shadow-xl hover:-translate-y-1;
+  }
+  
+  .animate-fade-in {
+    animation: fadeIn 0.6s ease-in-out;
+  }
+  
+  .animate-slide-in-right {
+    animation: slideInRight 0.4s ease-out;
+  }
+  
+  .animate-slide-in-left {
+    animation: slideInLeft 0.4s ease-out;
+  }
+  
+  .animate-bounce-gentle {
+    animation: bounceGentle 2s infinite;
+  }
+  
+  .animate-pulse-slow {
+    animation: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+
+  /* Kids Table Specific Styles */
+  .kids-table-row {
+    @apply transition-all duration-300 hover:scale-[1.02] hover:shadow-lg;
+  }
+
+  .kids-table-row:hover {
+    background: linear-gradient(135deg, rgba(236, 72, 153, 0.05) 0%, rgba(147, 51, 234, 0.05) 100%);
+  }
+
+  .performance-stars {
+    @apply transition-all duration-300 hover:scale-110;
+  }
+
+  .attendance-bar {
+    @apply transition-all duration-500 ease-out;
+  }
+
+  .status-badge {
+    @apply transition-all duration-200 hover:scale-105;
+  }
+
+  .action-button {
+    @apply transition-all duration-200 hover:scale-110 hover:rotate-3;
+  }
+
+  /* Custom Scrollbar Styling */
+  .custom-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(156, 163, 175, 0.5) transparent;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: rgba(156, 163, 175, 0.5);
+    border-radius: 3px;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: rgba(156, 163, 175, 0.7);
+  }
+
+  /* Dark mode scrollbar */
+  .dark .custom-scrollbar {
+    scrollbar-color: rgba(75, 85, 99, 0.5) transparent;
+  }
+
+  .dark .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: rgba(75, 85, 99, 0.5);
+  }
+
+  .dark .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: rgba(75, 85, 99, 0.7);
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(100%); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes slideInLeft {
+  from { opacity: 0; transform: translateX(-100%); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes bounceGentle {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+@keyframes shimmer {
+  0% { background-position: -200px 0; }
+  100% { background-position: calc(200px + 100%) 0; }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-10px); }
+}
+
+@keyframes glow {
+  0%, 100% { box-shadow: 0 0 5px rgba(236, 72, 153, 0.5); }
+  50% { box-shadow: 0 0 20px rgba(236, 72, 153, 0.8), 0 0 30px rgba(147, 51, 234, 0.6); }
+}
+
+@keyframes gradientShift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes profileGradient {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes rainbowShift {
+  0% { filter: hue-rotate(0deg); }
+  100% { filter: hue-rotate(360deg); }
+}
+
+/* Animated Button Classes */
+.animated-gradient-btn {
+  background: linear-gradient(45deg, #667eea, #764ba2, #f093fb, #f5576c);
+  background-size: 400% 400%;
+  animation: gradientShift 6s ease infinite;
+  transition: all 0.3s ease;
+}
+
+.animated-gradient-btn:hover {
+  animation: gradientShift 3s ease infinite;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+}
+
+.animated-gradient-btn:active {
+  transform: translateY(0);
+}
+
+/* Animated Profile Classes */
+.animated-profile {
+  background: linear-gradient(45deg, #667eea, #764ba2, #f093fb);
+  background-size: 200% 200%;
+  animation: profileGradient 8s ease infinite;
+  transition: all 0.3s ease;
+}
+
+.animated-profile:hover {
+  animation: profileGradient 4s ease infinite;
+  transform: scale(1.1) rotate(5deg);
+  box-shadow: 0 8px 20px rgba(102, 126, 234, 0.5);
+}
+
+/* Pink to Purple Gradient Button */
+.animated-pink-purple-btn {
+  background: linear-gradient(45deg, #ec4899, #8b5cf6, #a855f7, #ec4899);
+  background-size: 300% 300%;
+  animation: gradientShift 8s ease infinite;
+  transition: all 0.3s ease;
+}
+
+.animated-pink-purple-btn:hover {
+  animation: gradientShift 4s ease infinite;
+  transform: translateY(-3px);
+  box-shadow: 0 15px 30px rgba(236, 72, 153, 0.4);
+}
+
+.animated-pink-purple-btn:active {
+  transform: translateY(-1px);
+}
+
+/* Animated Text Gradient */
+.animated-text-gradient {
+  background: linear-gradient(45deg, #667eea, #764ba2, #f093fb, #f5576c, #667eea);
+  background-size: 300% 300%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: gradientShift 8s ease infinite;
+  transition: all 0.3s ease;
+}
+
+.animated-text-gradient:hover {
+  animation: gradientShift 4s ease infinite;
+  filter: drop-shadow(0 0 8px rgba(102, 126, 234, 0.6));
+}
+
+/* Disable animations when animations-disabled class is present */
+.animations-disabled * {
+  animation: none !important;
+  transition: none !important;
+}
+
+.animations-disabled .animated-gradient-btn {
+  background: linear-gradient(45deg, #764ba2, #f093fb) !important;
+  background-size: 100% 100% !important;
+  animation: none !important;
+}
+
+.animations-disabled .animated-pink-purple-btn {
+  background: linear-gradient(45deg, #8b5cf6, #a855f7) !important;
+  background-size: 100% 100% !important;
+  animation: none !important;
+}
+
+.animations-disabled .animated-profile {
+  background: linear-gradient(45deg, #667eea, #764ba2, #f093fb) !important;
+  background-size: 100% 100% !important;
+  animation: none !important;
+}
+
+.animations-disabled .animated-text-gradient {
+  background: linear-gradient(45deg,  #764ba2, #f093fb) !important;
+  background-size: 100% 100% !important;
+  background-clip: text !important;
+  -webkit-background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  animation: none !important;
+}
+
+/* Only active sidebar items should have colored borders when animations are disabled */
+.animations-disabled .animated-border-item::before,
+.animations-disabled .animated-border-item::after {
+  opacity: 0 !important;
+}
+
+.animations-disabled .animated-border-item.active::before,
+.animations-disabled .animated-border-item.active::after {
+  background: linear-gradient(45deg, #764ba2, #f093fb) !important;
+  background-size: 100% 100% !important;
+  animation: none !important;
+  opacity: 1 !important;
+}
+
+.animations-disabled .animated-border-item.active {
+  animation: none !important;
+  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3) !important;
+}
+
+.animations-disabled .animated-border-item.active .icon-container {
+  animation: none !important;
+}
+
+.animations-disabled .animated-border-item.active .text-content {
+  animation: none !important;
+}
+
+/* Static gradient buttons for when animations are disabled */
+.static-gradient-btn {
+  background: linear-gradient(45deg, #667eea, #764ba2, #f093fb, #f5576c);
+  background-size: 100% 100%;
+}
+
+.static-pink-purple-btn {
+  background: linear-gradient(45deg, #ec4899, #8b5cf6, #a855f7, #ec4899);
+  background-size: 100% 100%;
+}
+
+.static-profile {
+  background: linear-gradient(45deg, #667eea, #764ba2, #f093fb);
+  background-size: 100% 100%;
+}
+
+@keyframes pulseGlow {
+  0%, 100% { box-shadow: 0 0 5px rgba(102, 126, 234, 0.3); }
+  50% { box-shadow: 0 0 20px rgba(102, 126, 234, 0.6), 0 0 30px rgba(147, 51, 234, 0.4); }
+}
+
+/* Advanced Animated Border for Sidebar Items */
+.animated-border-item {
+  position: relative;
+  overflow: hidden;
+  transition: all 0.3s ease;
+}
+
+.animated-border-item::before {
+  content: '';
+  position: absolute;
+  top: -2px;
+  left: -2px;
+  right: -2px;
+  bottom: -2px;
+  border-radius: 0.5rem;
+  background: linear-gradient(45deg, #667eea, #764ba2, #f093fb, #667eea);
+  background-size: 400% 400%;
+  animation: gradientShift 6s ease infinite, rotateLines 16s linear infinite;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  z-index: -1;
+}
+
+.animated-border-item::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  border-radius: 0.5rem;
+  background: linear-gradient(45deg, #667eea, #764ba2, #f093fb, #667eea);
+  background-size: 400% 400%;
+  animation: gradientShift 8s ease infinite reverse, rotateLines 12s linear infinite reverse;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  z-index: -2;
+}
+
+.animated-border-item.active::before,
+.animated-border-item.active::after {
+  opacity: 1;
+}
+
+.animated-border-item:hover::before {
+  opacity: 0.8;
+}
+
+.animated-border-item.active {
+  animation: pulseGlow 4s ease-in-out infinite;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+}
+
+.animated-border-item.active .icon-container {
+  animation: rotateLines 12s linear infinite;
+}
+
+/* Keep text white in both light and dark modes for active items */
+.animated-border-item.active .text-content {
+  color: white !important;
+  -webkit-text-fill-color: white !important;
+  background: none !important;
+  -webkit-background-clip: unset !important;
+  background-clip: unset !important;
+}
+
+.animated-border-item.active .icon-container {
+  color: white !important;
 }
