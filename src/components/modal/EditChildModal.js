@@ -7,6 +7,8 @@ const EditChildModal = ({ childId, isOpen, onClose, onSaved }) => {
   const [loading, setLoading] = useState(false);
   const [newImage, setNewImage] = useState(null);
   const [removeImage, setRemoveImage] = useState(false);
+  const toEnglishDigits = (str = '') => String(str).replace(/[\u06F0-\u06F9\u0660-\u0669]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+  const phoneOk = (val) => /^09\d{9}$/.test(toEnglishDigits(val || ''));
 
   const fetchChildData = useCallback(async () => {
     if (!childId) return;
@@ -32,28 +34,29 @@ const EditChildModal = ({ childId, isOpen, onClose, onSaved }) => {
     if (!childId || !childData) return;
 
     try {
-      const fields = {
-        firstName: childData.firstName || '',
-        lastName: childData.lastName || '',
-        gender: childData.gender || '',
-        fatherPhone: childData.fatherPhone || '',
-        motherPhone: childData.motherPhone || '',
-        age: childData.age ? Number(childData.age) : 0,
-        birthdate: childData.birthdate || '',
-        address: childData.address || '',
-        description: childData.description || '',
-        image: childData.image || null,
-      };
+      // Always send as multipart/form-data to match backend expectation (multer + DTO)
+      const fd = new FormData();
+      fd.append('firstName', childData.firstName || '');
+      fd.append('lastName', childData.lastName || '');
+      fd.append('gender', childData.gender || '');
+      fd.append('fatherPhone', childData.fatherPhone || '');
+      fd.append('motherPhone', childData.motherPhone || '');
+      fd.append('age', String(childData.age ? Number(childData.age) : 0));
+      fd.append('birthdate', childData.birthdate || '');
+      fd.append('address', childData.address || '');
+      fd.append('description', childData.description || '');
 
+      // If user selected a new image, attach it
       if (newImage instanceof File) {
-        const fd = new FormData();
-        Object.entries(fields).forEach(([k, v]) => fd.append(k, String(v)));
         fd.append('image', newImage);
-        await api.put(`/children/${childId}`, fd, { headers: { 'Content-Type': 'multipart/form-data' } });
-      } else {
-        // For removal per requirement, simply do not include image field
-        await api.put(`/children/${childId}`, fields);
       }
+
+      // If user requested image removal, call dedicated endpoint first
+      if (removeImage) {
+        await api.delete(`/children/image/${childId}`);
+      }
+
+      await api.put(`/children/${childId}`, fd, { headers: { 'Content-Type': 'multipart/form-data' } });
       successAlert('اطلاعات با موفقیت ذخیره شد');
       if (onSaved) onSaved();
       onClose();
@@ -210,6 +213,9 @@ const EditChildModal = ({ childId, isOpen, onClose, onSaved }) => {
                     onChange={(e) => setChildData({...childData, fatherPhone: e.target.value})}
                     className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:bg-slate-700 dark:text-slate-100 dark:border-slate-600 p-2"
                   />
+                  {childData.fatherPhone && !phoneOk(childData.fatherPhone) && (
+                    <div className="text-xs text-red-500 mt-1">شماره باید 11 رقم و با 09 شروع شود</div>
+                  )}
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-slate-300">
@@ -221,6 +227,9 @@ const EditChildModal = ({ childId, isOpen, onClose, onSaved }) => {
                     onChange={(e) => setChildData({...childData, motherPhone: e.target.value})}
                     className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:bg-slate-700 dark:text-slate-100 dark:border-slate-600 p-2"
                   />
+                  {childData.motherPhone && !phoneOk(childData.motherPhone) && (
+                    <div className="text-xs text-red-500 mt-1">شماره باید 11 رقم و با 09 شروع شود</div>
+                  )}
                 </div>
               </div>
               <div>

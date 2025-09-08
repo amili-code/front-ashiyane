@@ -152,12 +152,12 @@ const AddChildModal = ({ isOpen, onClose, onSaved }) => {
   }, [isOpen]);
 
   const canSubmitStep1 = useMemo(() => {
-    return (
-      form.firstName.trim() !== '' &&
-      form.lastName.trim() !== '' &&
-      String(form.age).trim() !== '' &&
-      form.image instanceof File
-    );
+    const phoneRegex = /^09\d{9}$/;
+    const fatherOk = phoneRegex.test(toEnglishDigits(form.fatherPhone));
+    const motherOk = phoneRegex.test(toEnglishDigits(form.motherPhone));
+    const ageOk = String(form.age).trim() !== '';
+    const basicOk = form.firstName.trim() !== '' && form.lastName.trim() !== '';
+    return basicOk && ageOk && fatherOk && motherOk;
   }, [form]);
 
   const validateImage = (file) =>
@@ -206,7 +206,9 @@ const AddChildModal = ({ isOpen, onClose, onSaved }) => {
     }
     try {
       setSubmitting(true);
-      await validateImage(form.image);
+      if (form.image instanceof File) {
+        await validateImage(form.image);
+      }
       const fd = new FormData();
       fd.append('firstName', form.firstName);
       fd.append('lastName', form.lastName);
@@ -217,7 +219,9 @@ const AddChildModal = ({ isOpen, onClose, onSaved }) => {
       fd.append('birthdate', form.birthdate);
       fd.append('address', form.address);
       fd.append('description', form.description);
-      fd.append('image', form.image);
+      if (form.image instanceof File) {
+        fd.append('image', form.image);
+      }
 
       const response = await api.post('/children', fd, {
         headers: { 'Content-Type': 'multipart/form-data' },
@@ -365,10 +369,16 @@ const AddChildModal = ({ isOpen, onClose, onSaved }) => {
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-slate-300">تلفن پدر</label>
                   <input type="tel" value={form.fatherPhone} onChange={(e) => setForm({ ...form, fatherPhone: e.target.value })} className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:bg-slate-700 dark:text-slate-100 dark:border-slate-600 p-2" />
+                  {form.fatherPhone && !/^09\d{9}$/.test(toEnglishDigits(form.fatherPhone)) && (
+                    <div className="text-xs text-red-500 mt-1">شماره باید 11 رقم و با 09 شروع شود</div>
+                  )}
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-slate-300">تلفن مادر</label>
                   <input type="tel" value={form.motherPhone} onChange={(e) => setForm({ ...form, motherPhone: e.target.value })} className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:bg-slate-700 dark:text-slate-100 dark:border-slate-600 p-2" />
+                  {form.motherPhone && !/^09\d{9}$/.test(toEnglishDigits(form.motherPhone)) && (
+                    <div className="text-xs text-red-500 mt-1">شماره باید 11 رقم و با 09 شروع شود</div>
+                  )}
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-slate-300">تاریخ تولد</label>
@@ -383,7 +393,7 @@ const AddChildModal = ({ isOpen, onClose, onSaved }) => {
                   <textarea rows="3" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:bg-slate-700 dark:text-slate-100 dark:border-slate-600 p-2" />
                 </div>
                 <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-gray-700 dark:text-slate-300">تصویر (حداقل 300x300)</label>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-slate-300">تصویر (اختیاری - حداقل 300x300 در صورت انتخاب)</label>
                   <input type="file" accept="image/*" onChange={handleImageChange} className="mt-1 block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100" />
                 </div>
               </div>
