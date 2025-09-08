@@ -2,7 +2,6 @@ import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { 
   HomeIcon,
-  UserGroupIcon,
   ChartBarIcon,
   CogIcon,
   DocumentTextIcon,
@@ -30,7 +29,7 @@ const Sidebar = ({ isOpen, onClose }) => {
       bgColor: 'bg-green-50'
     },
     {
-      name: 'آمار و گزارشات',
+      name: 'ثبت نام‌ها',
       path: '/admin/analytics',
       icon: ChartBarIcon,
       color: 'text-purple-600',
