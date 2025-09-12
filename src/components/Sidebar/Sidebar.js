@@ -36,14 +36,14 @@ const Sidebar = ({ isOpen, onClose }) => {
       bgColor: 'bg-purple-50'
     },
     {
-      name: 'محصولات',
+      name: 'هزینه‌ها',
       path: '/admin/products',
       icon: ShoppingBagIcon,
       color: 'text-orange-600',
       bgColor: 'bg-orange-50'
     },
     {
-      name: 'محتوا',
+      name: 'پرداخت‌ها',
       path: '/admin/content',
       icon: DocumentTextIcon,
       color: 'text-indigo-600',

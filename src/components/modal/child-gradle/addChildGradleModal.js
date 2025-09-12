@@ -1,0 +1,477 @@
+import React, { useEffect, useMemo, useState } from "react";
+import api from "../../../utils/api";
+import { successAlert, errorAlert } from "../../alert/Alert";
+
+const AddChildGradleModal = ({ isOpen, onClose, onSaved }) => {
+  const [step, setStep] = useState(1); // 1: select child, 2: form
+  const [children, setChildren] = useState([]);
+  const [childrenLoading, setChildrenLoading] = useState(false);
+  const [childrenError, setChildrenError] = useState(null);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedChild, setSelectedChild] = useState(null);
+
+  const [form, setForm] = useState({
+    registerDate: "",
+    endDate: "",
+    grade: "",
+    remainingAmount: "",
+  });
+  const [errors, setErrors] = useState({ registerDate: "", endDate: "" });
+  const [submitting, setSubmitting] = useState(false);
+
+  const gradeOptions = useMemo(
+    () => ["شیرخوار", "نوباوه", "پیش یک", "پیش دو"],
+    []
+  );
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setStep(1);
+    setSelectedChild(null);
+    setForm({ registerDate: "", endDate: "", grade: "", remainingAmount: "" });
+    setErrors({ registerDate: "", endDate: "" });
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const fetchChildren = async () => {
+      try {
+        setChildrenLoading(true);
+        const res = await api.get("/children");
+        setChildren(res.data || []);
+        setChildrenError(null);
+      } catch (err) {
+        console.error("Error fetching children:", err);
+        setChildrenError("خطا در دریافت لیست بچه‌ها");
+      } finally {
+        setChildrenLoading(false);
+      }
+    };
+    fetchChildren();
+  }, [isOpen]);
+
+  const filteredChildren = useMemo(() => {
+    const term = (searchTerm || "").trim().toLowerCase();
+    if (!term) return children;
+    return (children || []).filter((c) => {
+      const full = `${c.firstName || ""} ${c.lastName || ""}`
+        .trim()
+        .toLowerCase();
+      return (
+        (c.firstName || "").toLowerCase().includes(term) ||
+        (c.lastName || "").toLowerCase().includes(term) ||
+        full.includes(term)
+      );
+    });
+  }, [children, searchTerm]);
+
+  const persianDigits = ["۰", "۱", "۲", "۳", "۴", "۵", "۶", "۷", "۸", "۹"];
+  const toPersianNumber = (val) =>
+    String(val).replace(/[0-9]/g, (d) => persianDigits[Number(d)]);
+
+  const numberToPersianWords = (num) => {
+    try {
+      const ones = [
+        "",
+        "یک",
+        "دو",
+        "سه",
+        "چهار",
+        "پنج",
+        "شش",
+        "هفت",
+        "هشت",
+        "نه",
+      ];
+      const tens = [
+        "",
+        "ده",
+        "بیست",
+        "سی",
+        "چهل",
+        "پنجاه",
+        "شصت",
+        "هفتاد",
+        "هشتاد",
+        "نود",
+      ];
+      const teens = [
+        "ده",
+        "یازده",
+        "دوازده",
+        "سیزده",
+        "چهارده",
+        "پانزده",
+        "شانزده",
+        "هفده",
+        "هجده",
+        "نوزده",
+      ];
+      const hundreds = [
+        "",
+        "صد",
+        "دویست",
+        "سیصد",
+        "چهارصد",
+        "پانصد",
+        "ششصد",
+        "هفتصد",
+        "هشتصد",
+        "نهصد",
+      ];
+      const scales = ["", "هزار", "میلیون", "میلیارد", "تریلیون"];
+      if (!num && num !== 0) return "";
+      if (num === 0) return "صفر";
+      const chunkToWords = (n) => {
+        const h = Math.floor(n / 100);
+        const t = Math.floor((n % 100) / 10);
+        const o = n % 10;
+        const parts = [];
+        if (h) parts.push(hundreds[h]);
+        if (t === 1) parts.push(teens[o]);
+        else {
+          if (t) parts.push(tens[t]);
+          if (o) parts.push(ones[o]);
+        }
+        return parts.join(" و ");
+      };
+      const parts = [];
+      let idx = 0;
+      while (num > 0 && idx < scales.length) {
+        const chunk = num % 1000;
+        if (chunk)
+          parts.unshift(
+            `${chunkToWords(chunk)}${scales[idx] ? " " + scales[idx] : ""}`
+          );
+        num = Math.floor(num / 1000);
+        idx += 1;
+      }
+      return parts.join(" و ");
+    } catch {
+      return "";
+    }
+  };
+
+  const validateDates = (registerDate, endDate) => {
+    const newErrors = { registerDate: "", endDate: "" };
+    const ymdRegex = /^\d{4}\/\d{2}\/\d{2}$/;
+    if (!registerDate || !ymdRegex.test(registerDate))
+      newErrors.registerDate = "تاریخ ثبت‌نام را با فرمت 1403/01/01 وارد کنید";
+    if (!endDate || !ymdRegex.test(endDate))
+      newErrors.endDate = "تاریخ اتمام را با فرمت 1404/01/01 وارد کنید";
+    const toNum = (v) => (v || "").replaceAll("/", "") * 1;
+    if (!newErrors.registerDate && !newErrors.endDate) {
+      if (toNum(registerDate) > toNum(endDate))
+        newErrors.endDate = "تاریخ اتمام باید بعد از تاریخ ثبت‌نام باشد";
+    }
+    setErrors(newErrors);
+    return !newErrors.registerDate && !newErrors.endDate;
+  };
+
+  const getImageUrl = (filename) => {
+    if (!filename) return "/default-avatar.png";
+    const justFilename = String(filename).split("/").pop();
+    return `http://localhost:5000/children/image/${justFilename}`;
+  };
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    if (name === "remainingAmount") {
+      const normalized = String(value || "")
+        .replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
+        .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+        .replace(/[٬,،\s]/g, "")
+        .replace(/[^0-9]/g, "");
+      setForm((prev) => ({ ...prev, remainingAmount: normalized }));
+      return;
+    }
+    setForm((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!selectedChild?.id) return;
+    try {
+      setSubmitting(true);
+      const isValid = validateDates(form.registerDate, form.endDate);
+      if (!isValid) {
+        setSubmitting(false);
+        return;
+      }
+      await api.post(`/gradle`, {
+        registerDate: form.registerDate,
+        endDate: form.endDate,
+        grade: form.grade,
+        remainingAmount: Number(form.remainingAmount || 0),
+        childId: Number(selectedChild.id),
+      });
+      successAlert("ثبت‌نام با موفقیت انجام شد");
+      onSaved?.();
+      onClose?.();
+    } catch (err) {
+      console.error("Error creating gradle:", err);
+      errorAlert("ثبت‌نام ناموفق بود");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-black/40" onClick={onClose} />
+      <div className="relative w-full max-w-3xl bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-gray-200 dark:border-white/10 p-6">
+        <div className="mb-4">
+          <div className="flex items-center gap-2">
+            <div
+              className={`h-2 flex-1 rounded ${
+                step >= 1 ? "bg-primary-500" : "bg-gray-200 dark:bg-white/10"
+              }`}
+            ></div>
+            <div
+              className={`h-2 flex-1 rounded ${
+                step >= 2 ? "bg-primary-500" : "bg-gray-200 dark:bg-white/10"
+              }`}
+            ></div>
+          </div>
+          <div className="flex justify-between text-xs mt-1 text-gray-500 dark:text-slate-400">
+            <span>انتخاب کودک</span>
+            <span>مشخصات مقطع</span>
+          </div>
+        </div>
+
+        {step === 1 ? (
+          <div className="space-y-4">
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="جستجو بر اساس نام یا نام خانوادگی"
+                className="w-full px-3 py-2 border border-gray-200 dark:border-white/10 rounded-lg bg-white/50 dark:bg-white/5 text-gray-900 dark:text-slate-100"
+              />
+            </div>
+            <div className="min-h-[200px] max-h-[360px] overflow-y-auto custom-scrollbar pr-1">
+              {childrenLoading ? (
+                <div className="flex justify-center items-center h-40">
+                  <div className="animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-primary-500"></div>
+                </div>
+              ) : childrenError ? (
+                <div className="text-red-600 dark:text-red-400 text-sm">
+                  {childrenError}
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                  {filteredChildren.map((c) => {
+                    const isSel = selectedChild?.id === c.id;
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => setSelectedChild(c)}
+                        className={`flex items-center gap-3 p-3 rounded-lg border transition-colors text-right ${
+                          isSel
+                            ? "border-primary-500 bg-primary-50 dark:bg-primary-900/20"
+                            : "border-gray-200 dark:border-white/10 hover:bg-gray-50 dark:hover:bg-white/5"
+                        }`}
+                      >
+                        <div className="w-10 h-10 rounded-full overflow-hidden bg-gradient-to-r from-primary-500 to-secondary-500 flex items-center justify-center">
+                          <img
+                            src={getImageUrl(c.image)}
+                            alt={c.firstName}
+                            className="w-full h-full object-cover"
+                            onError={(e) => {
+                              e.currentTarget.style.display = "none";
+                            }}
+                          />
+                          <span className="text-white font-bold">
+                            {(c.firstName || "U").charAt(0)}
+                          </span>
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-sm font-medium text-gray-900 dark:text-slate-100 truncate">
+                            {c.firstName} {c.lastName}
+                          </div>
+                          {c.fatherPhone && (
+                            <div className="text-xs text-gray-500 dark:text-slate-400 truncate">
+                              {c.fatherPhone}
+                            </div>
+                          )}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                onClick={onClose}
+                className="px-4 py-2 rounded-lg border border-gray-200 dark:border-white/10 text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-white/10"
+              >
+                انصراف
+              </button>
+              <button
+                onClick={() => setStep(2)}
+                disabled={!selectedChild}
+                className="animated-gradient-btn text-white px-5 py-2 rounded-lg disabled:opacity-60"
+              >
+                ادامه
+              </button>
+            </div>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="flex items-center gap-3">
+              <div className="relative w-12 h-12 rounded-full overflow-hidden bg-gradient-to-r from-primary-500 to-secondary-500 flex items-center justify-center">
+                {selectedChild?.image ? (
+                  <img
+                    src={getImageUrl(selectedChild.image)}
+                    alt={selectedChild?.firstName}
+                    className="w-full h-full object-cover"
+                    onError={(e) => {
+                      e.currentTarget.style.display = "none";
+                    }}
+                  />
+                ) : (
+                  <span className="text-white text-lg font-bold">
+                    {selectedChild?.firstName?.[0] || "U"}
+                  </span>
+                )}
+              </div>
+              <div className="min-w-0">
+                <div className="text-sm font-medium text-gray-900 dark:text-slate-100 truncate">
+                  {selectedChild?.firstName} {selectedChild?.lastName}
+                </div>
+                {selectedChild?.fatherPhone && (
+                  <div className="text-xs text-gray-500 dark:text-slate-400">
+                    {selectedChild.fatherPhone}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm text-gray-600 dark:text-slate-300 mb-1">
+                  تاریخ ثبت‌نام (yyyy/mm/dd)
+                </label>
+                <input
+                  name="registerDate"
+                  value={form.registerDate}
+                  onChange={handleChange}
+                  className="w-full px-3 py-2 border border-gray-200 dark:border-white/10 rounded-lg bg-white/50 dark:bg-white/5 text-gray-900 dark:text-slate-100"
+                  placeholder="1403/01/01"
+                />
+                {errors.registerDate && (
+                  <div className="mt-1 text-xs text-red-600">
+                    {errors.registerDate}
+                  </div>
+                )}
+              </div>
+              <div>
+                <label className="block text-sm text-gray-600 dark:text-slate-300 mb-1">
+                  تاریخ اتمام (yyyy/mm/dd)
+                </label>
+                <input
+                  name="endDate"
+                  value={form.endDate}
+                  onChange={handleChange}
+                  className="w-full px-3 py-2 border border-gray-200 dark:border-white/10 rounded-lg bg-white/50 dark:bg-white/5 text-gray-900 dark:text-slate-100"
+                  placeholder="1404/01/01"
+                />
+                {errors.endDate && (
+                  <div className="mt-1 text-xs text-red-600">
+                    {errors.endDate}
+                  </div>
+                )}
+              </div>
+              <div>
+                <label className="block text-sm text-gray-600 dark:text-slate-300 mb-1">
+                  مقطع
+                </label>
+                <select
+                  name="grade"
+                  value={form.grade}
+                  onChange={handleChange}
+                  className="w-full px-3 py-2 rounded-lg border bg-white text-gray-900 border-gray-200 dark:border-white/10 dark:bg-slate-700 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500 transition-colors"
+                >
+                  <option
+                    value=""
+                    disabled
+                    style={{ background: "#ffffff", color: "#111827" }}
+                  >
+                    انتخاب کنید
+                  </option>
+                  {gradeOptions.map((opt) => (
+                    <option
+                      key={opt}
+                      value={opt}
+                      style={{ background: "#ffffff", color: "#111827" }}
+                    >
+                      {opt}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm text-gray-600 dark:text-slate-300 mb-1">
+                  مانده
+                </label>
+                <input
+                  name="remainingAmount"
+                  type="text"
+                  value={
+                    form.remainingAmount
+                      ? toPersianNumber(
+                          Number(form.remainingAmount).toLocaleString("fa-IR")
+                        )
+                      : ""
+                  }
+                  onChange={handleChange}
+                  className="w-full px-3 py-2 border border-gray-200 dark:border-white/10 rounded-lg bg-white/50 dark:bg-white/5 text-gray-900 dark:text-slate-100"
+                  placeholder="۰"
+                  inputMode="numeric"
+                />
+                {Number(form.remainingAmount || 0) > 0 && (
+                  <div className="mt-1 text-xs text-gray-600 dark:text-slate-300">
+                    {numberToPersianWords(Number(form.remainingAmount))} تومان
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setStep(1)}
+                className="px-4 py-2 rounded-lg border border-gray-200 dark:border-white/10 text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-white/10"
+              >
+                قبلی
+              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="px-4 py-2 rounded-lg border border-gray-200 dark:border-white/10 text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-white/10"
+                >
+                  انصراف
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="animated-gradient-btn text-white px-5 py-2 rounded-lg disabled:opacity-60"
+                >
+                  {submitting ? "در حال ثبت..." : "ثبت"}
+                </button>
+              </div>
+            </div>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default AddChildGradleModal;
