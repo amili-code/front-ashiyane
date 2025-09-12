@@ -7,6 +7,7 @@ import {
 } from "@heroicons/react/24/outline";
 import api from "../utils/api";
 import AddMoteghayerModal from "../components/modal/moteghayerat/addMoteghayerModal";
+import EditMoteghayerModal from "../components/modal/moteghayerat/editMoteghayerModal";
 import PeymentChildGradleModal from "../components/modal/child-gradle/peymentChildGradleModal";
 
 const Products = () => {
@@ -17,6 +18,7 @@ const Products = () => {
   const [statusFilter, setStatusFilter] = useState("all"); // all | paid | unpaid
   const [sort, setSort] = useState("newest"); // newest | oldest
   const [addOpen, setAddOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
   const [paymentOpen, setPaymentOpen] = useState(false);
   const [selectedRow, setSelectedRow] = useState(null);
 
@@ -98,6 +100,11 @@ const Products = () => {
   const handlePay = (row) => {
     setSelectedRow(row);
     setPaymentOpen(true);
+  };
+
+  const handleEdit = (row) => {
+    setSelectedRow(row);
+    setEditOpen(true);
   };
 
   return (
@@ -264,13 +271,16 @@ const Products = () => {
                       </td>
                       <td className="px-3 sm:px-6 py-4 whitespace-nowrap text-sm font-medium">
                         <div className="flex items-center space-x-2 space-x-reverse">
-                          <button 
+                          <button
                             onClick={() => handlePay(row)}
                             className="text-amber-600 dark:text-amber-400 hover:text-amber-900 dark:hover:text-amber-300 p-1 rounded hover:bg-amber-50 dark:hover:bg-amber-900 transition-colors duration-200"
                           >
                             <CreditCardIcon className="h-4 w-4" />
                           </button>
-                          <button className="text-gray-600 dark:text-slate-300 hover:text-gray-900 dark:hover:text-white p-1 rounded hover:bg-gray-50 dark:hover:bg-white/10 transition-colors duration-200">
+                          <button
+                            onClick={() => handleEdit(row)}
+                            className="text-gray-600 dark:text-slate-300 hover:text-gray-900 dark:hover:text-white p-1 rounded hover:bg-gray-50 dark:hover:bg-white/10 transition-colors duration-200"
+                          >
                             <PencilIcon className="h-4 w-4" />
                           </button>
                         </div>
@@ -291,6 +301,12 @@ const Products = () => {
       <AddMoteghayerModal
         isOpen={addOpen}
         onClose={() => setAddOpen(false)}
+        onSaved={fetchData}
+      />
+      <EditMoteghayerModal
+        isOpen={editOpen}
+        onClose={() => setEditOpen(false)}
+        data={selectedRow}
         onSaved={fetchData}
       />
       <PeymentChildGradleModal
