@@ -11,6 +11,8 @@ const AddMoteghayerModal = ({ isOpen, onClose, onSaved }) => {
   const [gradeFilter, setGradeFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("active"); // active | all
   const [selectedChildren, setSelectedChildren] = useState([]);
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 6;
 
   const [form, setForm] = useState({
     title: "",
@@ -133,6 +135,103 @@ const AddMoteghayerModal = ({ isOpen, onClose, onSaved }) => {
     return list;
   }, [children, searchTerm, gradeFilter, statusFilter]);
 
+  // تابع‌های پیجینیشن
+  const getCurrentItems = (array) => {
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    const endIndex = startIndex + itemsPerPage;
+    return array.slice(startIndex, endIndex);
+  };
+
+  const getTotalPages = (array) => {
+    return Math.ceil(array.length / itemsPerPage);
+  };
+
+  const handlePageChange = (page) => {
+    setCurrentPage(page);
+  };
+
+  // ریست کردن صفحه هنگام تغییر فیلتر
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, gradeFilter, statusFilter]);
+
+  // کامپوننت پیجینیشن
+  const Pagination = ({ currentPage, totalPages, onPageChange }) => {
+    if (totalPages <= 1) return null;
+
+    const pages = [];
+    const maxVisiblePages = 5;
+
+    let startPage = Math.max(1, currentPage - Math.floor(maxVisiblePages / 2));
+    let endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
+
+    if (endPage - startPage + 1 < maxVisiblePages) {
+      startPage = Math.max(1, endPage - maxVisiblePages + 1);
+    }
+
+    for (let i = startPage; i <= endPage; i++) {
+      pages.push(i);
+    }
+
+    return (
+      <div className="flex items-center justify-center space-x-2 space-x-reverse mt-4">
+        <button
+          onClick={() => onPageChange(currentPage - 1)}
+          disabled={currentPage === 1}
+          className="px-3 py-2 text-sm border border-gray-300 dark:border-slate-600 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50 dark:hover:bg-slate-700"
+        >
+          قبلی
+        </button>
+
+        {startPage > 1 && (
+          <>
+            <button
+              onClick={() => onPageChange(1)}
+              className="px-3 py-2 text-sm border border-gray-300 dark:border-slate-600 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-700"
+            >
+              1
+            </button>
+            {startPage > 2 && <span className="px-2">...</span>}
+          </>
+        )}
+
+        {pages.map((page) => (
+          <button
+            key={page}
+            onClick={() => onPageChange(page)}
+            className={`px-3 py-2 text-sm border rounded-lg ${
+              page === currentPage
+                ? "bg-blue-600 text-white border-blue-600"
+                : "border-gray-300 dark:border-slate-600 hover:bg-gray-50 dark:hover:bg-slate-700"
+            }`}
+          >
+            {page}
+          </button>
+        ))}
+
+        {endPage < totalPages && (
+          <>
+            {endPage < totalPages - 1 && <span className="px-2">...</span>}
+            <button
+              onClick={() => onPageChange(totalPages)}
+              className="px-3 py-2 text-sm border border-gray-300 dark:border-slate-600 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-700"
+            >
+              {totalPages}
+            </button>
+          </>
+        )}
+
+        <button
+          onClick={() => onPageChange(currentPage + 1)}
+          disabled={currentPage === totalPages}
+          className="px-3 py-2 text-sm border border-gray-300 dark:border-slate-600 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50 dark:hover:bg-slate-700"
+        >
+          بعدی
+        </button>
+      </div>
+    );
+  };
+
   const isChildActive = (child) => {
     if (!child.registerDate || !child.endDate) return false;
     const today = getTodayJalaliYmd();
@@ -244,7 +343,7 @@ const AddMoteghayerModal = ({ isOpen, onClose, onSaved }) => {
   const getImageUrl = (filename) => {
     if (!filename) return "/default-avatar.png";
     const justFilename = String(filename).split("/").pop();
-    return `http://localhost:5000/children/image/${justFilename}`;
+    return `http://localhost:5001/children/image/${justFilename}`;
   };
 
   const handleChange = (e) => {
@@ -397,7 +496,7 @@ const AddMoteghayerModal = ({ isOpen, onClose, onSaved }) => {
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                  {filteredChildren.map((c) => {
+                  {getCurrentItems(filteredChildren).map((c) => {
                     const isSelected = selectedChildren.some(
                       (child) => child.id === c.id
                     );
@@ -465,6 +564,11 @@ const AddMoteghayerModal = ({ isOpen, onClose, onSaved }) => {
                   })}
                 </div>
               )}
+              <Pagination
+                currentPage={currentPage}
+                totalPages={getTotalPages(filteredChildren)}
+                onPageChange={handlePageChange}
+              />
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <button

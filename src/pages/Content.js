@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
   MagnifyingGlassIcon,
-  PlusIcon,
   CreditCardIcon,
   BanknotesIcon,
 } from "@heroicons/react/24/outline";
 import api from "../utils/api";
+import PeymentEditModal from "../components/modal/peyment/peymentEditModal";
 
 const Content = () => {
   const [items, setItems] = useState([]);
@@ -15,9 +15,13 @@ const Content = () => {
   const [trackingSearch, setTrackingSearch] = useState("");
   const [paymentTypeFilter, setPaymentTypeFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [dueDateFilter, setDueDateFilter] = useState("all");
+  const [dueDateFilter, setDueDateFilter] = useState("today");
   const [customDate, setCustomDate] = useState("");
   const [sort, setSort] = useState("newest");
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [selectedPayment, setSelectedPayment] = useState(null);
 
   const fetchData = async () => {
     try {
@@ -66,7 +70,7 @@ const Content = () => {
   const getImageUrl = (filename) => {
     if (!filename) return "/default-avatar.png";
     const justFilename = String(filename).split("/").pop();
-    return `http://localhost:5000/children/image/${justFilename}`;
+    return `http://localhost:5001/children/image/${justFilename}`;
   };
 
   const getPaymentPurpose = (item) => {
@@ -131,25 +135,119 @@ const Content = () => {
     sort,
   ]);
 
+  // تابع‌های پیجینیشن
+  const getCurrentItems = (array) => {
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    const endIndex = startIndex + itemsPerPage;
+    return array.slice(startIndex, endIndex);
+  };
+
+  const getTotalPages = (array) => {
+    return Math.ceil(array.length / itemsPerPage);
+  };
+
+  const handlePageChange = (page) => {
+    setCurrentPage(page);
+  };
+
+  // ریست کردن صفحه هنگام تغییر فیلتر
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [
+    search,
+    trackingSearch,
+    paymentTypeFilter,
+    statusFilter,
+    dueDateFilter,
+    customDate,
+    sort,
+  ]);
+
+  // تابع باز کردن مودال ویرایش
+  const handleEditPayment = (payment) => {
+    setSelectedPayment(payment);
+    setIsEditModalOpen(true);
+  };
+
+  // کامپوننت پیجینیشن
+  const Pagination = ({ currentPage, totalPages, onPageChange }) => {
+    if (totalPages <= 1) return null;
+
+    const pages = [];
+    const maxVisiblePages = 5;
+
+    let startPage = Math.max(1, currentPage - Math.floor(maxVisiblePages / 2));
+    let endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
+
+    if (endPage - startPage + 1 < maxVisiblePages) {
+      startPage = Math.max(1, endPage - maxVisiblePages + 1);
+    }
+
+    for (let i = startPage; i <= endPage; i++) {
+      pages.push(i);
+    }
+
+    return (
+      <div className="flex items-center justify-center space-x-2 space-x-reverse mt-6 px-4 sm:px-6">
+        <button
+          onClick={() => onPageChange(currentPage - 1)}
+          disabled={currentPage === 1}
+          className="px-3 py-2 text-sm border border-gray-300 dark:border-slate-600 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50 dark:hover:bg-slate-700"
+        >
+          قبلی
+        </button>
+
+        {startPage > 1 && (
+          <>
+            <button
+              onClick={() => onPageChange(1)}
+              className="px-3 py-2 text-sm border border-gray-300 dark:border-slate-600 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-700"
+            >
+              1
+            </button>
+            {startPage > 2 && <span className="px-2">...</span>}
+          </>
+        )}
+
+        {pages.map((page) => (
+          <button
+            key={page}
+            onClick={() => onPageChange(page)}
+            className={`px-3 py-2 text-sm border rounded-lg ${
+              page === currentPage
+                ? "bg-blue-600 text-white border-blue-600"
+                : "border-gray-300 dark:border-slate-600 hover:bg-gray-50 dark:hover:bg-slate-700"
+            }`}
+          >
+            {page}
+          </button>
+        ))}
+
+        {endPage < totalPages && (
+          <>
+            {endPage < totalPages - 1 && <span className="px-2">...</span>}
+            <button
+              onClick={() => onPageChange(totalPages)}
+              className="px-3 py-2 text-sm border border-gray-300 dark:border-slate-600 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-700"
+            >
+              {totalPages}
+            </button>
+          </>
+        )}
+
+        <button
+          onClick={() => onPageChange(currentPage + 1)}
+          disabled={currentPage === totalPages}
+          className="px-3 py-2 text-sm border border-gray-300 dark:border-slate-600 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50 dark:hover:bg-slate-700"
+        >
+          بعدی
+        </button>
+      </div>
+    );
+  };
+
   return (
     <div className="space-y-6">
-      <div className="bg-white/80 dark:bg-slate-800/80 backdrop-blur-md rounded-xl shadow-lg border border-gray-200/50 dark:border-white/10 p-6">
-        <div className="flex items-center justify-between gap-3 flex-wrap">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-slate-100">
-              مدیریت پرداخت‌ها
-            </h1>
-            <p className="text-sm sm:text-base text-gray-600 dark:text-slate-300 mt-2">
-              نمایش و مدیریت پرداخت‌های کودکان
-            </p>
-          </div>
-          <button className="animated-gradient-btn text-white px-6 py-3 rounded-lg flex items-center gap-2">
-            <PlusIcon className="h-5 w-5" />
-            <span>افزودن پرداخت</span>
-          </button>
-        </div>
-      </div>
-
       <div className="bg-white/80 dark:bg-slate-800/80 backdrop-blur-md rounded-xl shadow-lg border border-gray-200/50 dark:border-white/10">
         <div className="px-4 sm:px-6 pt-4">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
@@ -277,102 +375,127 @@ const Content = () => {
                   </tr>
                 </thead>
                 <tbody className="bg-white/50 dark:bg-slate-800/50 divide-y divide-gray-200 dark:divide-white/10">
-                  {filtered.map((row, index) => (
-                    <tr
-                      key={row.id}
-                      className="hover:bg-gray-50 dark:hover:bg-white/5 transition-colors duration-200"
-                      style={{ animationDelay: `${index * 0.05}s` }}
-                    >
-                      <td className="px-3 sm:px-6 py-4 whitespace-nowrap">
-                        <div className="flex items-center space-x-2 sm:space-x-3 space-x-reverse">
-                          <div className="relative w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-r from-primary-500 to-secondary-500 rounded-full flex items-center justify-center shadow overflow-hidden">
-                            <img
-                              src={getImageUrl(row.child?.image)}
-                              alt={row.child?.firstName}
-                              className="w-full h-full object-cover"
-                              onError={(e) => {
-                                e.currentTarget.style.display = "none";
-                              }}
-                            />
-                            <span className="hidden absolute text-white font-medium text-xs sm:text-sm">
-                              {row.child?.firstName?.charAt(0) || "U"}
-                            </span>
+                  {getCurrentItems(filtered).map((row, index) => {
+                    // تعیین رنگ ردیف بر اساس وضعیت
+                    const getRowColorClass = (status) => {
+                      if (status === "برداشت شده") {
+                        return "bg-green-50 dark:bg-green-900/10 hover:bg-green-100 dark:hover:bg-green-900/20";
+                      } else if (status === "در انتظار برداشت") {
+                        return "bg-yellow-50 dark:bg-yellow-900/10 hover:bg-yellow-100 dark:hover:bg-yellow-900/20";
+                      } else if (status === "پرداخت نشده") {
+                        return "bg-red-50 dark:bg-red-900/10 hover:bg-red-100 dark:hover:bg-red-900/20";
+                      }
+                      return "hover:bg-gray-50 dark:hover:bg-white/5";
+                    };
+
+                    // تعیین نمایش دکمه عملیات
+                    const shouldShowActionButton = row.status !== "برداشت شده";
+
+                    return (
+                      <tr
+                        key={row.id}
+                        className={`${getRowColorClass(
+                          row.status
+                        )} transition-colors duration-200`}
+                        style={{ animationDelay: `${index * 0.05}s` }}
+                      >
+                        <td className="px-3 sm:px-6 py-4 whitespace-nowrap">
+                          <div className="flex items-center space-x-2 sm:space-x-3 space-x-reverse">
+                            <div className="relative w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-r from-primary-500 to-secondary-500 rounded-full flex items-center justify-center shadow overflow-hidden">
+                              <img
+                                src={getImageUrl(row.child?.image)}
+                                alt={row.child?.firstName}
+                                className="w-full h-full object-cover"
+                                onError={(e) => {
+                                  e.currentTarget.style.display = "none";
+                                }}
+                              />
+                              <span className="hidden absolute text-white font-medium text-xs sm:text-sm">
+                                {row.child?.firstName?.charAt(0) || "U"}
+                              </span>
+                            </div>
+                            <div>
+                              <div className="text-xs sm:text-sm font-medium text-gray-900 dark:text-slate-100 mx-2">
+                                {row.child?.firstName} {row.child?.lastName}
+                              </div>
+                              <div className="text-xs sm:text-sm text-gray-500 dark:text-slate-400 mx-2">
+                                {row.child?.fatherPhone}
+                              </div>
+                            </div>
                           </div>
+                        </td>
+                        <td className="px-3 sm:px-6 py-4 whitespace-nowrap text-sm text-gray-700 dark:text-slate-200">
+                          <div
+                            className="max-w-xs truncate"
+                            title={getPaymentPurpose(row)}
+                          >
+                            {getPaymentPurpose(row)}
+                          </div>
+                        </td>
+                        <td className="px-3 sm:px-6 py-4 whitespace-nowrap text-sm text-gray-700 dark:text-slate-200">
+                          {formatCurrency(row.amount)}
+                        </td>
+                        <td className="px-3 sm:px-6 py-4 whitespace-nowrap">
+                          <span
+                            className={`inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold rounded-full ${
+                              row.paymentType === "نقدی"
+                                ? "bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300"
+                                : "bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300"
+                            }`}
+                          >
+                            {row.paymentType === "نقدی" ? (
+                              <BanknotesIcon className="h-3 w-3" />
+                            ) : (
+                              <CreditCardIcon className="h-3 w-3" />
+                            )}
+                            {row.paymentType}
+                          </span>
+                        </td>
+                        <td className="px-3 sm:px-6 py-4 whitespace-nowrap text-sm text-gray-700 dark:text-slate-200">
                           <div>
-                            <div className="text-xs sm:text-sm font-medium text-gray-900 dark:text-slate-100 mx-2">
-                              {row.child?.firstName} {row.child?.lastName}
-                            </div>
-                            <div className="text-xs sm:text-sm text-gray-500 dark:text-slate-400 mx-2">
-                              {row.child?.fatherPhone}
-                            </div>
+                            <div>{row.paymentDate}</div>
+                            {row.paymentTime && (
+                              <div className="text-xs text-gray-500 dark:text-slate-400">
+                                {row.paymentTime}
+                              </div>
+                            )}
                           </div>
-                        </div>
-                      </td>
-                      <td className="px-3 sm:px-6 py-4 whitespace-nowrap text-sm text-gray-700 dark:text-slate-200">
-                        <div
-                          className="max-w-xs truncate"
-                          title={getPaymentPurpose(row)}
-                        >
-                          {getPaymentPurpose(row)}
-                        </div>
-                      </td>
-                      <td className="px-3 sm:px-6 py-4 whitespace-nowrap text-sm text-gray-700 dark:text-slate-200">
-                        {formatCurrency(row.amount)}
-                      </td>
-                      <td className="px-3 sm:px-6 py-4 whitespace-nowrap">
-                        <span
-                          className={`inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold rounded-full ${
-                            row.paymentType === "نقدی"
-                              ? "bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300"
-                              : "bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300"
-                          }`}
-                        >
-                          {row.paymentType === "نقدی" ? (
-                            <BanknotesIcon className="h-3 w-3" />
-                          ) : (
-                            <CreditCardIcon className="h-3 w-3" />
-                          )}
-                          {row.paymentType}
-                        </span>
-                      </td>
-                      <td className="px-3 sm:px-6 py-4 whitespace-nowrap text-sm text-gray-700 dark:text-slate-200">
-                        <div>
-                          <div>{row.paymentDate}</div>
-                          {row.paymentTime && (
-                            <div className="text-xs text-gray-500 dark:text-slate-400">
-                              {row.paymentTime}
-                            </div>
-                          )}
-                        </div>
-                      </td>
-                      <td className="px-3 sm:px-6 py-4 whitespace-nowrap text-sm text-gray-700 dark:text-slate-200">
-                        {row.dueDate}
-                      </td>
-                      <td className="px-3 sm:px-6 py-4 whitespace-nowrap">
-                        <span
-                          className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
-                            row.status === "برداشت شده"
-                              ? "bg-emerald-100 dark:bg-emerald-900/30 text-emerald-800 dark:text-emerald-300"
-                              : row.status === "در انتظار برداشت"
-                              ? "bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300"
-                              : "bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300"
-                          }`}
-                        >
-                          {row.status}
-                        </span>
-                      </td>
-                      <td className="px-3 sm:px-6 py-4 whitespace-nowrap text-sm text-gray-700 dark:text-slate-200">
-                        {row.trackingNumber || "-"}
-                      </td>
-                      <td className="px-3 sm:px-6 py-4 whitespace-nowrap text-sm font-medium">
-                        <div className="flex items-center space-x-2 space-x-reverse">
-                          <button className="text-blue-600 dark:text-blue-400 hover:text-blue-900 dark:hover:text-blue-300 p-1 rounded hover:bg-blue-50 dark:hover:bg-blue-900 transition-colors duration-200">
-                            <CreditCardIcon className="h-4 w-4" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                        </td>
+                        <td className="px-3 sm:px-6 py-4 whitespace-nowrap text-sm text-gray-700 dark:text-slate-200">
+                          {row.dueDate}
+                        </td>
+                        <td className="px-3 sm:px-6 py-4 whitespace-nowrap">
+                          <span
+                            className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
+                              row.status === "برداشت شده"
+                                ? "bg-emerald-100 dark:bg-emerald-900/30 text-emerald-800 dark:text-emerald-300"
+                                : row.status === "در انتظار برداشت"
+                                ? "bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300"
+                                : "bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300"
+                            }`}
+                          >
+                            {row.status}
+                          </span>
+                        </td>
+                        <td className="px-3 sm:px-6 py-4 whitespace-nowrap text-sm text-gray-700 dark:text-slate-200">
+                          {row.trackingNumber || "-"}
+                        </td>
+                        <td className="px-3 sm:px-6 py-4 whitespace-nowrap text-sm font-medium">
+                          <div className="flex items-center space-x-2 space-x-reverse">
+                            {shouldShowActionButton && (
+                              <button
+                                onClick={() => handleEditPayment(row)}
+                                className="text-blue-600 dark:text-blue-400 hover:text-blue-900 dark:hover:text-blue-300 p-1 rounded hover:bg-blue-50 dark:hover:bg-blue-900 transition-colors duration-200"
+                                title="ویرایش پرداخت"
+                              >
+                                <CreditCardIcon className="h-4 w-4" />
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
               {filtered.length === 0 && (
@@ -380,10 +503,28 @@ const Content = () => {
                   موردی برای نمایش وجود ندارد.
                 </div>
               )}
+              <Pagination
+                currentPage={currentPage}
+                totalPages={getTotalPages(filtered)}
+                onPageChange={handlePageChange}
+              />
             </div>
           )}
         </div>
       </div>
+
+      {/* مودال ویرایش پرداخت */}
+      {isEditModalOpen && selectedPayment && (
+        <PeymentEditModal
+          isOpen={isEditModalOpen}
+          onClose={() => {
+            setIsEditModalOpen(false);
+            setSelectedPayment(null);
+          }}
+          payment={selectedPayment}
+          onSaved={fetchData}
+        />
+      )}
     </div>
   );
 };

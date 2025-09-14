@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { ClockIcon } from "@heroicons/react/24/outline";
 import api from "../../../utils/api";
 import { successAlert, errorAlert } from "../../alert/Alert";
 
@@ -51,6 +52,50 @@ const PeymentChildGradleModal = ({ isOpen, onClose, data, onSaved }) => {
   const persianDigits = ["۰", "۱", "۲", "۳", "۴", "۵", "۶", "۷", "۸", "۹"];
   const toPersianNumber = (val) =>
     String(val).replace(/[0-9]/g, (d) => persianDigits[Number(d)]);
+
+  // تابع دریافت تاریخ و ساعت فعلی
+  const getCurrentDateTime = () => {
+    try {
+      const now = new Date();
+
+      // تاریخ شمسی
+      const dateFmt = new Intl.DateTimeFormat("fa-IR-u-ca-persian-nu-latn", {
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      });
+      const dateParts = dateFmt.formatToParts(now);
+      const year = dateParts.find((p) => p.type === "year")?.value || "";
+      const month = dateParts.find((p) => p.type === "month")?.value || "";
+      const day = dateParts.find((p) => p.type === "day")?.value || "";
+      const persianDate = `${year}/${month}/${day}`;
+
+      // ساعت
+      const timeFmt = new Intl.DateTimeFormat("fa-IR-u-ca-persian-nu-latn", {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+      });
+      const timeParts = timeFmt.formatToParts(now);
+      const hour = timeParts.find((p) => p.type === "hour")?.value || "";
+      const minute = timeParts.find((p) => p.type === "minute")?.value || "";
+      const persianTime = `${hour}:${minute}`;
+
+      return { date: persianDate, time: persianTime };
+    } catch (error) {
+      console.error("خطا در دریافت تاریخ و ساعت:", error);
+      return { date: "", time: "" };
+    }
+  };
+
+  const handleSetCurrentDateTime = () => {
+    const { date, time } = getCurrentDateTime();
+    setForm((prev) => ({
+      ...prev,
+      paymentDate: date,
+      paymentTime: time,
+    }));
+  };
 
   const numberToPersianWords = (num) => {
     try {
@@ -406,40 +451,52 @@ const PeymentChildGradleModal = ({ isOpen, onClose, data, onSaved }) => {
           </div>
 
           {form.status === "برداشت شده" && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm text-gray-600 dark:text-slate-300 mb-1">
-                  تاریخ پرداخت (1404/01/01)
-                </label>
-                <input
-                  name="paymentDate"
-                  value={form.paymentDate}
-                  onChange={handleChange}
-                  className="w-full px-3 py-2 border border-gray-200 dark:border-white/10 rounded-lg bg-white/50 dark:bg-white/5 text-gray-900 dark:text-slate-100"
-                  placeholder="1404/01/01"
-                />
-                {errors.paymentDate && (
-                  <div className="mt-1 text-xs text-red-600">
-                    {errors.paymentDate}
-                  </div>
-                )}
+            <div className="space-y-4">
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={handleSetCurrentDateTime}
+                  className="inline-flex items-center space-x-2 space-x-reverse px-3 py-2 text-sm bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded-lg hover:bg-blue-200 dark:hover:bg-blue-900/50 transition-colors"
+                >
+                  <ClockIcon className="h-4 w-4" />
+                  <span>تاریخ و ساعت فعلی</span>
+                </button>
               </div>
-              <div>
-                <label className="block text-sm text-gray-600 dark:text-slate-300 mb-1">
-                  زمان پرداخت (12:30)
-                </label>
-                <input
-                  name="paymentTime"
-                  value={form.paymentTime}
-                  onChange={handleChange}
-                  className="w-full px-3 py-2 border border-gray-200 dark:border-white/10 rounded-lg bg-white/50 dark:bg-white/5 text-gray-900 dark:text-slate-100"
-                  placeholder="12:30"
-                />
-                {errors.paymentTime && (
-                  <div className="mt-1 text-xs text-red-600">
-                    {errors.paymentTime}
-                  </div>
-                )}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm text-gray-600 dark:text-slate-300 mb-1">
+                    تاریخ پرداخت (1404/01/01)
+                  </label>
+                  <input
+                    name="paymentDate"
+                    value={form.paymentDate}
+                    onChange={handleChange}
+                    className="w-full px-3 py-2 border border-gray-200 dark:border-white/10 rounded-lg bg-white/50 dark:bg-white/5 text-gray-900 dark:text-slate-100"
+                    placeholder="1404/01/01"
+                  />
+                  {errors.paymentDate && (
+                    <div className="mt-1 text-xs text-red-600">
+                      {errors.paymentDate}
+                    </div>
+                  )}
+                </div>
+                <div>
+                  <label className="block text-sm text-gray-600 dark:text-slate-300 mb-1">
+                    زمان پرداخت (12:30)
+                  </label>
+                  <input
+                    name="paymentTime"
+                    value={form.paymentTime}
+                    onChange={handleChange}
+                    className="w-full px-3 py-2 border border-gray-200 dark:border-white/10 rounded-lg bg-white/50 dark:bg-white/5 text-gray-900 dark:text-slate-100"
+                    placeholder="12:30"
+                  />
+                  {errors.paymentTime && (
+                    <div className="mt-1 text-xs text-red-600">
+                      {errors.paymentTime}
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           )}

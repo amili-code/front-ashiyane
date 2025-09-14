@@ -70,7 +70,7 @@ const EditChildModal = ({ childId, isOpen, onClose, onSaved }) => {
   const getImageUrl = (filename) => {
     if (!filename) return '';
     const justFilename = String(filename).split('/').pop();
-    return `http://localhost:5000/children/image/${justFilename}`;
+    return `http://localhost:5001/children/image/${justFilename}`;
   };
 
   const validateImage = (file) =>

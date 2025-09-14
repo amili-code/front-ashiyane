@@ -5,11 +5,13 @@ import {
   PencilIcon,
   PlusCircleIcon,
   MagnifyingGlassIcon,
+  ChatBubbleLeftRightIcon,
 } from "@heroicons/react/24/outline";
 import api from "../utils/api";
 import EditChildGradleModal from "../components/modal/child-gradle/editChildGradleModal";
 import AddChildGradleModal from "../components/modal/child-gradle/addChildGradleModal";
 import PeymentChildGradleModal from "../components/modal/child-gradle/peymentChildGradleModal";
+import SmsAmountSenderModal from "../components/modal/sms/smsAmountSenderModal";
 
 const Analytics = () => {
   const [items, setItems] = useState([]);
@@ -19,6 +21,7 @@ const Analytics = () => {
   const [editOpen, setEditOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [paymentOpen, setPaymentOpen] = useState(false);
+  const [smsOpen, setSmsOpen] = useState(false);
   const [selectedRow, setSelectedRow] = useState(null);
   const [tableSearch, setTableSearch] = useState("");
   const [gradeFilter, setGradeFilter] = useState("");
@@ -54,7 +57,7 @@ const Analytics = () => {
   const getImageUrl = (filename) => {
     if (!filename) return "/default-avatar.png";
     const justFilename = filename.split("/").pop();
-    return `http://localhost:5000/children/image/${justFilename}`;
+    return `http://localhost:5001/children/image/${justFilename}`;
   };
 
   // reserved for potential ISO date comparison if backend changes
@@ -145,6 +148,11 @@ const Analytics = () => {
   const handleEdit = (row) => {
     setSelectedRow(row);
     setEditOpen(true);
+  };
+
+  const handleSms = (row) => {
+    setSelectedRow(row);
+    setSmsOpen(true);
   };
 
   return (
@@ -336,12 +344,16 @@ const Analytics = () => {
 
                       <td className="px-3 sm:px-6 py-4 whitespace-nowrap text-sm font-medium">
                         <div className="flex items-center space-x-2 space-x-reverse">
-                          <button
-                            onClick={() => handleView(row)}
-                            className="text-blue-600 dark:text-blue-400 hover:text-blue-900 dark:hover:text-blue-300 p-1 rounded hover:bg-blue-50 dark:hover:bg-blue-900 transition-colors duration-200"
-                          >
-                            <EyeIcon className="h-4 w-4" />
-                          </button>
+                          
+                          {Number(row.remainingAmount) > 0 && (
+                            <button
+                              onClick={() => handleSms(row)}
+                              className="text-green-600 dark:text-green-400 hover:text-green-900 dark:hover:text-green-300 p-1 rounded hover:bg-green-50 dark:hover:bg-green-900 transition-colors duration-200"
+                              title="ارسال پیامک درخواست پرداخت"
+                            >
+                              <ChatBubbleLeftRightIcon className="h-4 w-4" />
+                            </button>
+                          )}
                           {activeTab !== "active" && (
                             <>
                               <button
@@ -389,6 +401,12 @@ const Analytics = () => {
         onClose={() => setPaymentOpen(false)}
         data={selectedRow}
         onSaved={fetchData}
+      />
+      <SmsAmountSenderModal
+        isOpen={smsOpen}
+        onClose={() => setSmsOpen(false)}
+        data={selectedRow}
+        onSuccess={fetchData}
       />
     </div>
   );

@@ -4,11 +4,13 @@ import {
   PencilIcon,
   PlusIcon,
   MagnifyingGlassIcon,
+  ChatBubbleLeftRightIcon,
 } from "@heroicons/react/24/outline";
 import api from "../utils/api";
 import AddMoteghayerModal from "../components/modal/moteghayerat/addMoteghayerModal";
 import EditMoteghayerModal from "../components/modal/moteghayerat/editMoteghayerModal";
 import PeymentChildGradleModal from "../components/modal/child-gradle/peymentChildGradleModal";
+import SmsAmountSenderModal from "../components/modal/sms/smsAmountSenderModal";
 
 const Products = () => {
   const [items, setItems] = useState([]);
@@ -20,6 +22,7 @@ const Products = () => {
   const [addOpen, setAddOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [paymentOpen, setPaymentOpen] = useState(false);
+  const [smsOpen, setSmsOpen] = useState(false);
   const [selectedRow, setSelectedRow] = useState(null);
 
   const fetchData = async () => {
@@ -105,6 +108,11 @@ const Products = () => {
   const handleEdit = (row) => {
     setSelectedRow(row);
     setEditOpen(true);
+  };
+
+  const handleSms = (row) => {
+    setSelectedRow(row);
+    setSmsOpen(true);
   };
 
   return (
@@ -218,7 +226,7 @@ const Products = () => {
                           <div className="relative w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-r from-primary-500 to-secondary-500 rounded-full flex items-center justify-center shadow overflow-hidden">
                             {row.child?.image ? (
                               <img
-                                src={`http://localhost:5000/children/image/${String(
+                                src={`http://localhost:5001/children/image/${String(
                                   row.child.image
                                 )
                                   .split("/")
@@ -271,6 +279,15 @@ const Products = () => {
                       </td>
                       <td className="px-3 sm:px-6 py-4 whitespace-nowrap text-sm font-medium">
                         <div className="flex items-center space-x-2 space-x-reverse">
+                          {Number(row.remainingAmount) > 0 && (
+                            <button
+                              onClick={() => handleSms(row)}
+                              className="text-green-600 dark:text-green-400 hover:text-green-900 dark:hover:text-green-300 p-1 rounded hover:bg-green-50 dark:hover:bg-green-900 transition-colors duration-200"
+                              title="ارسال پیامک درخواست پرداخت"
+                            >
+                              <ChatBubbleLeftRightIcon className="h-4 w-4" />
+                            </button>
+                          )}
                           <button
                             onClick={() => handlePay(row)}
                             className="text-amber-600 dark:text-amber-400 hover:text-amber-900 dark:hover:text-amber-300 p-1 rounded hover:bg-amber-50 dark:hover:bg-amber-900 transition-colors duration-200"
@@ -314,6 +331,12 @@ const Products = () => {
         onClose={() => setPaymentOpen(false)}
         data={selectedRow}
         onSaved={fetchData}
+      />
+      <SmsAmountSenderModal
+        isOpen={smsOpen}
+        onClose={() => setSmsOpen(false)}
+        data={selectedRow}
+        onSuccess={fetchData}
       />
     </div>
   );

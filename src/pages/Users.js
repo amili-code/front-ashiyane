@@ -15,6 +15,7 @@ import {
 } from "../components/alert/Alert";
 import EditChildModal from "../components/modal/EditChildModal";
 import AddChildModal from "../components/modal/AddChildModal";
+import ChildStatusPeymentModal from "../components/modal/ChildStatusPeymentModal";
 
 const Users = () => {
   const [searchTerm, setSearchTerm] = useState("");
@@ -32,6 +33,7 @@ const Users = () => {
   const [error, setError] = useState(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isStatusModalOpen, setIsStatusModalOpen] = useState(false);
   const [selectedChildId, setSelectedChildId] = useState(null);
   const [showFilters, setShowFilters] = useState(false);
 
@@ -96,20 +98,20 @@ const Users = () => {
   const getImageUrl = (filename) => {
     if (!filename) return "/default-avatar.png";
     const justFilename = filename.split("/").pop();
-    return `http://localhost:5000/children/image/${justFilename}`;
+    return `http://localhost:5001/children/image/${justFilename}`;
   };
 
   const handleDelete = async (id) => {
     const confirmed = await confirmYesNo({
-      title: 'آیا مطمئن هستید؟',
-      text: 'این عمل قابل بازگشت نیست!'
+      title: "آیا مطمئن هستید؟",
+      text: "این عمل قابل بازگشت نیست!",
     });
     if (confirmed) {
       const phraseOk = await confirmWithPhrase({
-        title: 'هشدار حذف نهایی',
-        text: 'با حذف کودک تمام حساب‌کتاب‌ها و اطلاعات کودک حذف خواهد شد. آیا اطمینان دارید؟ در صورت اطمینان کلمه «حذف» را وارد کنید.',
-        phrase: 'حذف',
-        inputPlaceholder: 'حذف'
+        title: "هشدار حذف نهایی",
+        text: "با حذف کودک تمام حساب‌کتاب‌ها و اطلاعات کودک حذف خواهد شد. آیا اطمینان دارید؟ در صورت اطمینان کلمه «حذف» را وارد کنید.",
+        phrase: "حذف",
+        inputPlaceholder: "حذف",
       });
       if (!phraseOk) return;
       try {
@@ -131,6 +133,11 @@ const Users = () => {
   const handleCloseModal = () => {
     setIsEditModalOpen(false);
     setSelectedChildId(null);
+  };
+
+  const handleViewStatus = (id) => {
+    setSelectedChildId(id);
+    setIsStatusModalOpen(true);
   };
 
   if (loading) {
@@ -168,7 +175,10 @@ const Users = () => {
               مدیریت و نظارت بر بچه ثبت شده
             </p>
           </div>
-          <button onClick={() => setIsAddModalOpen(true)} className="animated-gradient-btn text-white px-6 py-3 rounded-lg flex items-center space-x-2 space-x-reverse">
+          <button
+            onClick={() => setIsAddModalOpen(true)}
+            className="animated-gradient-btn text-white px-6 py-3 rounded-lg flex items-center space-x-2 space-x-reverse"
+          >
             <UserPlusIcon className="h-5 w-5" />
             <span>افزودن بچه</span>
           </button>
@@ -366,7 +376,11 @@ const Users = () => {
                   </td>
                   <td className="px-3 sm:px-6 py-4 whitespace-nowrap text-sm font-medium">
                     <div className="flex items-center space-x-2 space-x-reverse">
-                      <button className="text-blue-600 dark:text-blue-400 hover:text-blue-900 dark:hover:text-blue-300 p-1 rounded hover:bg-blue-50 dark:hover:bg-blue-900 transition-colors duration-200">
+                      <button
+                        onClick={() => handleViewStatus(user.id)}
+                        className="text-blue-600 dark:text-blue-400 hover:text-blue-900 dark:hover:text-blue-300 p-1 rounded hover:bg-blue-50 dark:hover:bg-blue-900 transition-colors duration-200"
+                        title="مشاهده وضعیت پرداخت‌ها"
+                      >
                         <EyeIcon className="h-4 w-4" />
                       </button>
                       <button
@@ -399,10 +413,17 @@ const Users = () => {
       />
 
       {/* Add Modal */}
-      <AddChildModal 
+      <AddChildModal
         isOpen={isAddModalOpen}
         onClose={() => setIsAddModalOpen(false)}
         onSaved={fetchUsers}
+      />
+
+      {/* Status Modal */}
+      <ChildStatusPeymentModal
+        isOpen={isStatusModalOpen}
+        onClose={() => setIsStatusModalOpen(false)}
+        childId={selectedChildId}
       />
     </div>
   );
