@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  EyeIcon,
   CreditCardIcon,
   PencilIcon,
   PlusCircleIcon,
@@ -135,10 +134,7 @@ const Analytics = () => {
     return totals;
   }, [withStatus]);
 
-  const handleView = (row) => {
-    // placeholder for modal navigation
-    console.log("view", row);
-  };
+ 
 
   const handlePay = (row) => {
     setSelectedRow(row);
